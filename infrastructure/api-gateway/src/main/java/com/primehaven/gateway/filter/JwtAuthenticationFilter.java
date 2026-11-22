@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.web.cors.reactive.CorsUtils;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
@@ -50,6 +51,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         ServerHttpRequest originalRequest = exchange.getRequest();
         String path = originalRequest.getURI().getPath();
         HttpMethod method = originalRequest.getMethod();
+
+        // 0. Bypass authentication for CORS preflight OPTIONS requests immediately
+        if (HttpMethod.OPTIONS.equals(method) || CorsUtils.isPreFlightRequest(originalRequest)) {
+            return chain.filter(exchange);
+        }
 
         // 1. STRIP incoming identity headers to prevent spoofing from external clients
         ServerHttpRequest safeRequest = originalRequest.mutate()
@@ -99,6 +105,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublic(String path, HttpMethod method) {
+        if (HttpMethod.OPTIONS.equals(method)) {
+            return true;
+        }
         if (path.endsWith("/load-test") && HttpMethod.GET.equals(method)) {
             return true;
         }
@@ -115,6 +124,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         ServerHttpResponse response = exchange.getResponse();
         response.setStatusCode(status);
         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+
+        // Preserve CORS headers on error responses so browsers surface JSON errors rather than CORS failures
+        String origin = exchange.getRequest().getHeaders().getFirst(HttpHeaders.ORIGIN);
+        if (origin != null && (origin.equals("http://localhost:5173") || origin.equals("http://localhost:5174") ||
+                origin.equals("http://127.0.0.1:5173") || origin.equals("http://127.0.0.1:5174"))) {
+            response.getHeaders().set(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+            response.getHeaders().set(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+        }
 
         // Sanitize message to prevent JSON injection if the exception message contains quotes
         String safeMessage = message != null ? message.replace("\"", "\\\"") : "";
