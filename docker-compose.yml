@@ -1,0 +1,225 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: primehaven-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: sunny@2617
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - primehaven-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  eureka-server:
+    build:
+      context: ./infrastructure/eureka-server
+    container_name: primehaven-eureka-server
+    environment:
+      EUREKA_HOSTNAME: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - primehaven-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api-gateway:
+    build:
+      context: ./infrastructure/api-gateway
+    container_name: primehaven-api-gateway
+    environment:
+      EUREKA_HOST: eureka-server
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+    container_name: primehaven-auth-service
+    environment:
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  # Property Service - Instance 1 (Port 8082)
+  property-service-1:
+    build:
+      context: ./services/property-service
+    container_name: primehaven-property-service-1
+    environment:
+      SERVER_PORT: 8082
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  # Property Service - Instance 2 (Port 8085)
+  property-service-2:
+    build:
+      context: ./services/property-service
+    container_name: primehaven-property-service-2
+    environment:
+      SERVER_PORT: 8085
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  # Property Service - Instance 3 (Port 8086)
+  property-service-3:
+    build:
+      context: ./services/property-service
+    container_name: primehaven-property-service-3
+    environment:
+      SERVER_PORT: 8086
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8086:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  # Visit Service - Instance 1 (Port 8083)
+  visit-service-1:
+    build:
+      context: ./services/visit-service
+    container_name: primehaven-visit-service-1
+    environment:
+      SERVER_PORT: 8083
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  # Visit Service - Instance 2 (Port 8087)
+  visit-service-2:
+    build:
+      context: ./services/visit-service
+    container_name: primehaven-visit-service-2
+    environment:
+      SERVER_PORT: 8087
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8087:8087"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  # Inquiry Service - Instance 1 (Port 8084)
+  inquiry-service-1:
+    build:
+      context: ./services/inquiry-service
+    container_name: primehaven-inquiry-service-1
+    environment:
+      SERVER_PORT: 8084
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+  # Inquiry Service - Instance 2 (Port 8088)
+  inquiry-service-2:
+    build:
+      context: ./services/inquiry-service
+    container_name: primehaven-inquiry-service-2
+    environment:
+      SERVER_PORT: 8088
+      EUREKA_HOST: eureka-server
+      DB_HOST: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: sunny@2617
+    ports:
+      - "8088:8088"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - primehaven-net
+
+networks:
+  primehaven-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
+
