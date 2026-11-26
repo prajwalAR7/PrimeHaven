@@ -54,12 +54,12 @@ function extractAuthPayload(result, fallbackCredentials = {}) {
     payload.userDetails ||
     (payload.email || payload.username || payload.name || decodedToken?.sub
       ? {
-          id: payload.id ?? payload.userId ?? decodedToken?.id ?? null,
-          name: payload.name ?? payload.fullName ?? payload.username ?? decodedToken?.sub ?? fallbackCredentials.email ?? 'User',
-          username: payload.username ?? decodedToken?.sub ?? fallbackCredentials.username ?? fallbackCredentials.email ?? null,
-          email: payload.email ?? decodedToken?.email ?? fallbackCredentials.email ?? null,
-          role: rawRole,
-        }
+        id: payload.id ?? payload.userId ?? decodedToken?.id ?? null,
+        name: payload.name ?? payload.fullName ?? payload.username ?? decodedToken?.sub ?? fallbackCredentials.email ?? 'User',
+        username: payload.username ?? decodedToken?.sub ?? fallbackCredentials.username ?? fallbackCredentials.email ?? null,
+        email: payload.email ?? decodedToken?.email ?? fallbackCredentials.email ?? null,
+        role: rawRole,
+      }
       : null);
 
   return { nextToken, nextUser: rawUser };
