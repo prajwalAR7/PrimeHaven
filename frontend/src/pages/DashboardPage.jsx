@@ -230,11 +230,10 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => setActiveTab('listings')}
-            className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${
-              currentTab === 'listings'
-                ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
-                : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
-            }`}
+            className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${currentTab === 'listings'
+              ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
+              : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
+              }`}
           >
             <Building2 className="w-4 h-4 text-emerald-700" />
             <span>Property Listings ({properties.length})</span>
@@ -244,11 +243,10 @@ export function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab('visits')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${
-            currentTab === 'visits'
-              ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
-              : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
-          }`}
+          className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${currentTab === 'visits'
+            ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
+            : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
+            }`}
         >
           <Calendar className="w-4 h-4 text-sky-700" />
           <span>Scheduled Inspections ({visits.length})</span>
@@ -257,11 +255,10 @@ export function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab('inquiries')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${
-            currentTab === 'inquiries'
-              ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
-              : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
-          }`}
+          className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${currentTab === 'inquiries'
+            ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
+            : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
+            }`}
         >
           <Mail className="w-4 h-4 text-purple-700" />
           <span>Valuation Inquiries ({inquiries.length})</span>
@@ -502,13 +499,15 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Property Form Modal */}
-      <PropertyFormModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        propertyToEdit={propertyToEdit}
-        onSave={handleSaveProperty}
-      />
+      {/* Property Form Modal (Only for Agents) */}
+      {isAgent && isModalOpen && (
+        <PropertyFormModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          propertyToEdit={propertyToEdit}
+          onSave={handleSaveProperty}
+        />
+      )}
     </div>
   );
 }

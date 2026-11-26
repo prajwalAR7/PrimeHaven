@@ -14,6 +14,24 @@ function safeJsonParse(raw) {
   }
 }
 
+function decodeJwtPayload(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length < 2) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch {
+    return null;
+  }
+}
+
 function extractAuthPayload(result, fallbackCredentials = {}) {
   const payload = result?.data && typeof result.data === 'object' ? result.data : result || {};
   const nextToken =
@@ -23,17 +41,23 @@ function extractAuthPayload(result, fallbackCredentials = {}) {
     payload.authToken ||
     null;
 
-  const rawRole = payload.role || payload.roles?.[0] || fallbackCredentials?.role || 'ROLE_BUYER';
+  const decodedToken = decodeJwtPayload(nextToken);
+  const rawRole =
+    payload.role ||
+    payload.roles?.[0] ||
+    decodedToken?.role ||
+    fallbackCredentials?.role ||
+    'ROLE_BUYER';
 
   const rawUser =
     payload.user ||
     payload.userDetails ||
-    (payload.email || payload.username || payload.name
+    (payload.email || payload.username || payload.name || decodedToken?.sub
       ? {
-          id: payload.id ?? payload.userId ?? null,
-          name: payload.name ?? payload.fullName ?? payload.username ?? fallbackCredentials.email ?? 'User',
-          username: payload.username ?? fallbackCredentials.username ?? fallbackCredentials.email ?? null,
-          email: payload.email ?? fallbackCredentials.email ?? null,
+          id: payload.id ?? payload.userId ?? decodedToken?.id ?? null,
+          name: payload.name ?? payload.fullName ?? payload.username ?? decodedToken?.sub ?? fallbackCredentials.email ?? 'User',
+          username: payload.username ?? decodedToken?.sub ?? fallbackCredentials.username ?? fallbackCredentials.email ?? null,
+          email: payload.email ?? decodedToken?.email ?? fallbackCredentials.email ?? null,
           role: rawRole,
         }
       : null);
@@ -53,7 +77,22 @@ export function AuthProvider({ children }) {
 
   const [user, setUser] = useState(() => {
     try {
-      return safeJsonParse(localStorage.getItem('primehaven_user'));
+      const stored = safeJsonParse(localStorage.getItem('primehaven_user'));
+      if (stored) return stored;
+      const rawToken = localStorage.getItem('primehaven_token');
+      if (rawToken) {
+        const decoded = decodeJwtPayload(rawToken);
+        if (decoded) {
+          return {
+            id: decoded.id ?? null,
+            name: decoded.sub || 'User',
+            username: decoded.sub || null,
+            email: decoded.email || null,
+            role: decoded.role || 'ROLE_BUYER',
+          };
+        }
+      }
+      return null;
     } catch {
       return null;
     }
