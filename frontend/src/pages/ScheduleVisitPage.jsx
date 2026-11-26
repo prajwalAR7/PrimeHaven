@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { 
   Calendar, Clock, CheckCircle2, Building2, User, 
@@ -42,7 +42,7 @@ export function ScheduleVisitPage() {
   const [successBooking, setSuccessBooking] = useState(null);
 
   // Minimum date allowed is today
-  const minDate = new Date().toISOString().split('T')[0];
+  const minDate = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   useEffect(() => {
     async function fetchProperties() {

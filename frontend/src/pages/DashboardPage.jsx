@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Building2, Calendar, Mail, Plus, Edit3, Trash2, 
-  RefreshCw, XCircle, ArrowUpRight 
+import {
+  Building2, Calendar, Mail, Plus, Edit3, Trash2,
+  RefreshCw, XCircle, ArrowUpRight
 } from 'lucide-react';
 import useAuth from '../hooks/useAuth';
 import StatusBadge from '../components/StatusBadge';
@@ -16,7 +16,9 @@ import inquiryService from '../services/inquiryService';
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('listings'); // 'listings' | 'visits' | 'inquiries'
+  const isAgent = user?.role === 'ROLE_AGENT' || user?.role === 'ROLE_ADMIN';
+  const [activeTab, setActiveTab] = useState(() => (user?.role === 'ROLE_AGENT' || user?.role === 'ROLE_ADMIN' ? 'listings' : 'visits'));
+  const currentTab = !isAgent && activeTab === 'listings' ? 'visits' : activeTab;
 
   // Listings State
   const [properties, setProperties] = useState([]);
@@ -43,13 +45,13 @@ export function DashboardPage() {
 
       // 2. Fetch visits for current user or all if agent
       const vData = await visitService.getVisits({
-        buyerUsername: user?.role === 'ROLE_AGENT' ? undefined : user?.username,
+        buyerUsername: isAgent ? undefined : user?.username,
       });
       setVisits(vData);
 
       // 3. Fetch inquiries
       const inqData = await inquiryService.getInquiries({
-        buyerUsername: user?.role === 'ROLE_AGENT' ? undefined : user?.username,
+        buyerUsername: isAgent ? undefined : user?.username,
       });
       setInquiries(inqData);
     } catch (err) {
@@ -57,7 +59,7 @@ export function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, isAgent]);
 
   useEffect(() => {
     loadAllData();
@@ -137,17 +139,27 @@ export function DashboardPage() {
             <span>Refresh Workspace</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setPropertyToEdit(null);
-              setIsModalOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-emerald-950 transition-colors shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4 text-emerald-400" />
-            <span>Add Property Listing</span>
-          </button>
+          {isAgent ? (
+            <button
+              type="button"
+              onClick={() => {
+                setPropertyToEdit(null);
+                setIsModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-emerald-950 transition-colors shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4 text-emerald-400" />
+              <span>Add Property Listing</span>
+            </button>
+          ) : (
+            <Link
+              to="/properties"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-emerald-950 transition-colors shadow-xs"
+            >
+              <Building2 className="w-4 h-4 text-emerald-400" />
+              <span>Browse Properties</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -159,26 +171,81 @@ export function DashboardPage() {
         />
       )}
 
+      {/* Buyer Quick Action & Overview Cards */}
+      {!isAgent && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <Link
+            to="/properties"
+            className="group p-5 bg-white rounded-2xl border border-stone-200 hover:border-emerald-500/50 hover:shadow-md transition-all space-y-2.5 block"
+          >
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Building2 className="w-5 h-5" />
+            </div>
+            <h3 className="font-semibold text-slate-900 flex items-center justify-between">
+              <span>Browse Listings</span>
+              <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-emerald-700 transition-colors" />
+            </h3>
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Explore luxury villas, penthouses, and architectural estates verified by PrimeHaven.
+            </p>
+          </Link>
+
+          <Link
+            to="/schedule-visit"
+            className="group p-5 bg-white rounded-2xl border border-stone-200 hover:border-sky-500/50 hover:shadow-md transition-all space-y-2.5 block"
+          >
+            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-800 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <h3 className="font-semibold text-slate-900 flex items-center justify-between">
+              <span>Schedule Inspection</span>
+              <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-sky-700 transition-colors" />
+            </h3>
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Book private in-person or virtual walkthroughs with certified luxury property specialists.
+            </p>
+          </Link>
+
+          <Link
+            to="/properties"
+            className="group p-5 bg-white rounded-2xl border border-stone-200 hover:border-purple-500/50 hover:shadow-md transition-all space-y-2.5 block"
+          >
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-800 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <Mail className="w-5 h-5" />
+            </div>
+            <h3 className="font-semibold text-slate-900 flex items-center justify-between">
+              <span>Valuation & Inquiries</span>
+              <ArrowUpRight className="w-4 h-4 text-stone-400 group-hover:text-purple-700 transition-colors" />
+            </h3>
+            <p className="text-xs text-stone-500 leading-relaxed">
+              Submit confidential valuation requests or inquiries directly on any PrimeHaven listing.
+            </p>
+          </Link>
+        </div>
+      )}
+
       {/* 2. Workspace Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-stone-200 pb-px">
-        <button
-          type="button"
-          onClick={() => setActiveTab('listings')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === 'listings'
-              ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
-              : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
-          }`}
-        >
-          <Building2 className="w-4 h-4 text-emerald-700" />
-          <span>Property Listings ({properties.length})</span>
-        </button>
+        {isAgent && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('listings')}
+            className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${
+              currentTab === 'listings'
+                ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
+                : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
+            }`}
+          >
+            <Building2 className="w-4 h-4 text-emerald-700" />
+            <span>Property Listings ({properties.length})</span>
+          </button>
+        )}
 
         <button
           type="button"
           onClick={() => setActiveTab('visits')}
           className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === 'visits'
+            currentTab === 'visits'
               ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
               : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
           }`}
@@ -191,7 +258,7 @@ export function DashboardPage() {
           type="button"
           onClick={() => setActiveTab('inquiries')}
           className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-semibold transition-all cursor-pointer ${
-            activeTab === 'inquiries'
+            currentTab === 'inquiries'
               ? 'bg-white border-x border-t border-stone-200 text-slate-900 -mb-px'
               : 'text-stone-500 hover:text-slate-800 hover:bg-stone-100/50'
           }`}
@@ -207,7 +274,7 @@ export function DashboardPage() {
       ) : (
         <div>
           {/* TAB 1: PROPERTIES */}
-          {activeTab === 'listings' && (
+          {currentTab === 'listings' && (
             <div className="space-y-4">
               {properties.length === 0 ? (
                 <EmptyState
@@ -260,25 +327,29 @@ export function DashboardPage() {
                               >
                                 <ArrowUpRight className="w-4 h-4" />
                               </Link>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPropertyToEdit(p);
-                                  setIsModalOpen(true);
-                                }}
-                                className="inline-flex items-center p-1.5 text-stone-500 hover:text-emerald-800 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
-                                title="Edit listing"
-                              >
-                                <Edit3 className="w-4 h-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteProperty(p.id)}
-                                className="inline-flex items-center p-1.5 text-stone-500 hover:text-rose-700 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
-                                title="Delete listing"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              {isAgent && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPropertyToEdit(p);
+                                      setIsModalOpen(true);
+                                    }}
+                                    className="inline-flex items-center p-1.5 text-stone-500 hover:text-emerald-800 rounded-lg hover:bg-emerald-50 transition-colors cursor-pointer"
+                                    title="Edit listing"
+                                  >
+                                    <Edit3 className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteProperty(p.id)}
+                                    className="inline-flex items-center p-1.5 text-stone-500 hover:text-rose-700 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                                    title="Delete listing"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -291,7 +362,7 @@ export function DashboardPage() {
           )}
 
           {/* TAB 2: VISITS */}
-          {activeTab === 'visits' && (
+          {currentTab === 'visits' && (
             <div className="space-y-4">
               {visits.length === 0 ? (
                 <EmptyState
@@ -361,7 +432,7 @@ export function DashboardPage() {
           )}
 
           {/* TAB 3: INQUIRIES */}
-          {activeTab === 'inquiries' && (
+          {currentTab === 'inquiries' && (
             <div className="space-y-4">
               {inquiries.length === 0 ? (
                 <EmptyState

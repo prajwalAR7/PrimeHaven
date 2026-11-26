@@ -1,4 +1,4 @@
-﻿import { createContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useState, useEffect, useCallback } from 'react';
 import authService from '../services/authService';
 
 export const AuthContext = createContext(null);
@@ -23,6 +23,8 @@ function extractAuthPayload(result, fallbackCredentials = {}) {
     payload.authToken ||
     null;
 
+  const rawRole = payload.role || payload.roles?.[0] || fallbackCredentials?.role || 'ROLE_BUYER';
+
   const rawUser =
     payload.user ||
     payload.userDetails ||
@@ -32,7 +34,7 @@ function extractAuthPayload(result, fallbackCredentials = {}) {
           name: payload.name ?? payload.fullName ?? payload.username ?? fallbackCredentials.email ?? 'User',
           username: payload.username ?? fallbackCredentials.username ?? fallbackCredentials.email ?? null,
           email: payload.email ?? fallbackCredentials.email ?? null,
-          role: payload.role ?? payload.roles?.[0] ?? 'USER',
+          role: rawRole,
         }
       : null);
 
@@ -84,8 +86,14 @@ export function AuthProvider({ children }) {
   }, [persistSession]);
 
   const login = useCallback(
-    async (credentials) => {
-      const result = await authService.login(credentials);
+    async (usernameOrCredentials, maybePassword) => {
+      let credentials;
+      if (typeof usernameOrCredentials === 'object' && usernameOrCredentials !== null) {
+        credentials = usernameOrCredentials;
+      } else {
+        credentials = { username: usernameOrCredentials, password: maybePassword };
+      }
+      const result = await authService.login(credentials.username, credentials.password);
       const { nextToken, nextUser } = extractAuthPayload(result, credentials);
 
       if (!nextToken && !nextUser) {

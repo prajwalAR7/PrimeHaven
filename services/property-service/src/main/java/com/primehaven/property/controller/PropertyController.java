@@ -3,6 +3,7 @@ package com.primehaven.property.controller;
 import com.primehaven.property.dto.PropertyAvailabilityResponse;
 import com.primehaven.property.dto.PropertyRequest;
 import com.primehaven.property.dto.PropertyResponse;
+import com.primehaven.property.exception.AccessDeniedException;
 import com.primehaven.property.service.PropertyService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,8 +66,17 @@ public class PropertyController {
         return ResponseEntity.ok(status);
     }
 
+    private void checkAgentRole(String userRole) {
+        if (userRole == null || (!userRole.equals("ROLE_AGENT") && !userRole.equals("ROLE_ADMIN"))) {
+            throw new AccessDeniedException("Access Denied: Only users with ROLE_AGENT can perform this operation.");
+        }
+    }
+
     @PostMapping
-    public ResponseEntity<PropertyResponse> createProperty(@Valid @RequestBody PropertyRequest request) {
+    public ResponseEntity<PropertyResponse> createProperty(
+            @RequestHeader(name = "X-User-Role", required = false) String userRole,
+            @Valid @RequestBody PropertyRequest request) {
+        checkAgentRole(userRole);
         PropertyResponse created = propertyService.createProperty(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -89,13 +99,18 @@ public class PropertyController {
     @PutMapping("/{id}")
     public ResponseEntity<PropertyResponse> updateProperty(
             @PathVariable("id") Long id,
+            @RequestHeader(name = "X-User-Role", required = false) String userRole,
             @Valid @RequestBody PropertyRequest request) {
+        checkAgentRole(userRole);
         PropertyResponse updated = propertyService.updateProperty(id, request);
         return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, String>> deleteProperty(@PathVariable("id") Long id) {
+    public ResponseEntity<Map<String, String>> deleteProperty(
+            @PathVariable("id") Long id,
+            @RequestHeader(name = "X-User-Role", required = false) String userRole) {
+        checkAgentRole(userRole);
         propertyService.deleteProperty(id);
         Map<String, String> response = new HashMap<>();
         response.put("message", "Property deleted successfully");

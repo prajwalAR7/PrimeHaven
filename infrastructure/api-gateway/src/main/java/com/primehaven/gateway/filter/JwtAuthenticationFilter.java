@@ -91,7 +91,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             String username = claims.getSubject();
             String role = claims.get("role", String.class);
 
-            // 5. Propagate authenticated user identity downstream
+            // 5. RBAC check: Restrict property creation, update, and deletion to ROLE_AGENT or ROLE_ADMIN
+            if (isPropertyMutation(path, method)) {
+                if (role == null || (!role.equals("ROLE_AGENT") && !role.equals("ROLE_ADMIN"))) {
+                    return onError(safeExchange, "Access Denied: Only users with ROLE_AGENT can create, update, or delete property listings.", HttpStatus.FORBIDDEN);
+                }
+            }
+
+            // 6. Propagate authenticated user identity downstream
             ServerHttpRequest authenticatedRequest = safeRequest.mutate()
                     .header("X-User-Username", username != null ? username : "")
                     .header("X-User-Role", role != null ? role : "")
@@ -102,6 +109,16 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         } catch (JwtException | IllegalArgumentException e) {
             return onError(safeExchange, "Invalid or expired JWT token: " + e.getMessage(), HttpStatus.UNAUTHORIZED);
         }
+    }
+
+    private boolean isPropertyMutation(String path, HttpMethod method) {
+        if (!path.startsWith("/api/properties")) {
+            return false;
+        }
+        return HttpMethod.POST.equals(method) ||
+               HttpMethod.PUT.equals(method) ||
+               HttpMethod.DELETE.equals(method) ||
+               HttpMethod.PATCH.equals(method);
     }
 
     private boolean isPublic(String path, HttpMethod method) {

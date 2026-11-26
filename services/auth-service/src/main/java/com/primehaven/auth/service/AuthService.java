@@ -48,6 +48,11 @@ public class AuthService {
             }
         }
 
+        // Validate supported roles: ROLE_BUYER, ROLE_AGENT, ROLE_ADMIN
+        if (!role.equals("ROLE_BUYER") && !role.equals("ROLE_AGENT") && !role.equals("ROLE_ADMIN")) {
+            role = "ROLE_BUYER";
+        }
+
         User user = new User();
         user.setUsername(request.getUsername().trim());
         user.setEmail(request.getEmail().trim().toLowerCase());

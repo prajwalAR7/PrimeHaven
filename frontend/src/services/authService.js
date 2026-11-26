@@ -5,10 +5,18 @@ export const authService = {
    * Log in user with credentials.
    * Endpoint: POST /api/auth/login
    */
-  async login(username, password) {
+  async login(usernameOrPayload, maybePassword) {
+    let username = usernameOrPayload;
+    let password = maybePassword;
+    if (typeof usernameOrPayload === 'object' && usernameOrPayload !== null) {
+      username = usernameOrPayload.username;
+      password = usernameOrPayload.password;
+    }
+    username = (username || '').trim();
+
     try {
       const response = await apiClient.post('/api/auth/login', {
-        username: username.trim(),
+        username,
         password,
       });
       return response.data;
@@ -19,8 +27,8 @@ export const authService = {
         return {
           token: 'demo-jwt-token-primehaven-2026',
           tokenType: 'Bearer',
-          username: username.trim() || 'sarah_agent',
-          email: `${username.trim().toLowerCase() || 'agent'}@primehaven.luxury`,
+          username: username || 'sarah_agent',
+          email: `${username || 'agent'}@primehaven.luxury`,
           role: username.toLowerCase().includes('agent') ? 'ROLE_AGENT' : 'ROLE_BUYER',
           expiresInMs: 86400000,
           isDemo: true,
