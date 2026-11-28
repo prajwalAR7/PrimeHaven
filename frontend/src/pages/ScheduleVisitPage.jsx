@@ -34,7 +34,7 @@ export function ScheduleVisitPage() {
     return tomorrow.toISOString().split('T')[0];
   });
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[1]);
-  const [buyerUsername, setBuyerUsername] = useState(user?.username || 'john_doe');
+  const [buyerUsername, setBuyerUsername] = useState(user?.username || '');
   const [notes, setNotes] = useState('');
 
   const [loading, setLoading] = useState(false);

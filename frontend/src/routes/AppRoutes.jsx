@@ -47,9 +47,30 @@ export function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/properties" element={<ListingsPage />} />
         <Route path="/properties/:id" element={<PropertyDetailsPage />} />
-        <Route path="/schedule-visit" element={<ScheduleVisitPage />} />
-        <Route path="/inquiry" element={<InquiryPage />} />
-        <Route path="/inquiries/new" element={<InquiryPage />} />
+        <Route
+          path="/schedule-visit"
+          element={
+            <ProtectedRoute>
+              <ScheduleVisitPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/inquiry"
+          element={
+            <ProtectedRoute>
+              <InquiryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/inquiries/new"
+          element={
+            <ProtectedRoute>
+              <InquiryPage />
+            </ProtectedRoute>
+          }
+        />
         
         {/* Protected Dashboard */}
         <Route

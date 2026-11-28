@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
 import PropertyFilters from '../components/PropertyFilters';
@@ -10,8 +10,10 @@ import propertyService from '../services/propertyService';
 export function ListingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [properties, setProperties] = useState([]);
+  const [totalInventoryCount, setTotalInventoryCount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const requestIdRef = useRef(0);
 
   // Extract filter state from query parameters or default
   const [filters, setFilters] = useState(() => ({
@@ -39,11 +41,11 @@ export function ListingsPage() {
 
   // Load properties based on backend criteria
   useEffect(() => {
-    let isCurrent = true;
+    const currentRequestId = ++requestIdRef.current;
+    let isMounted = true;
 
     async function loadProperties() {
       setLoading(true);
-      setError('');
       try {
         const queryArgs = {
           city: filters.city,
@@ -54,24 +56,40 @@ export function ListingsPage() {
           query: filters.query,
         };
         const data = await propertyService.getAllProperties(queryArgs);
-        if (isCurrent) {
+        if (isMounted && currentRequestId === requestIdRef.current) {
           setProperties(data);
+          setError(''); // Clear error on successful primary load
+          if (
+            filters.city === 'All' &&
+            filters.status === 'All' &&
+            filters.propertyType === 'All' &&
+            filters.bedrooms === 'All' &&
+            filters.maxPrice === 'All' &&
+            !filters.query.trim()
+          ) {
+            setTotalInventoryCount(data.length);
+          }
         }
       } catch (err) {
-        if (isCurrent) {
+        if (isMounted && currentRequestId === requestIdRef.current) {
+          // If we already have properties in view, suppress intrusive banner or show warning
           setError(err.message || 'Failed to load property listings.');
         }
       } finally {
-        if (isCurrent) {
+        if (isMounted && currentRequestId === requestIdRef.current) {
           setLoading(false);
         }
       }
     }
 
-    loadProperties();
+    // Debounce search query changes slightly to avoid rapid cancellations
+    const timer = setTimeout(() => {
+      loadProperties();
+    }, filters.query ? 250 : 0);
 
     return () => {
-      isCurrent = false;
+      isMounted = false;
+      clearTimeout(timer);
     };
   }, [filters.city, filters.status, filters.maxPrice, filters.propertyType, filters.bedrooms, filters.query]);
 
@@ -90,6 +108,17 @@ export function ListingsPage() {
 
     return result;
   }, [properties, filters.sortBy]);
+
+  const isFiltered = useMemo(() => {
+    return (
+      (filters.query && filters.query.trim() !== '') ||
+      filters.city !== 'All' ||
+      filters.propertyType !== 'All' ||
+      filters.status !== 'All' ||
+      filters.maxPrice !== 'All' ||
+      filters.bedrooms !== 'All'
+    );
+  }, [filters]);
 
   const handleResetFilters = () => {
     setFilters({
@@ -132,12 +161,19 @@ export function ListingsPage() {
       {loading ? (
         <LoadingSkeleton count={6} />
       ) : displayedProperties.length === 0 ? (
-        <EmptyState
-          title="No properties match your selection"
-          description="Try broadening your search criteria, adjusting maximum budget, or resetting your filters."
-          actionLabel="Reset All Filters"
-          onAction={handleResetFilters}
-        />
+        isFiltered || totalInventoryCount > 0 ? (
+          <EmptyState
+            title="No properties match your selection"
+            description="Try broadening your search criteria, adjusting maximum budget, or resetting your filters."
+            actionLabel="Reset All Filters"
+            onAction={handleResetFilters}
+          />
+        ) : (
+          <EmptyState
+            title="No properties listed yet"
+            description="The luxury portfolio is currently being curated. Please check back shortly for new architectural listings."
+          />
+        )
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {displayedProperties.map((property) => (

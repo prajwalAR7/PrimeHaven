@@ -8,7 +8,6 @@ import StatusBadge from '../components/StatusBadge';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import ToastBanner from '../components/ToastBanner';
 import propertyService from '../services/propertyService';
-import { getPropertyImage } from '../services/demoData';
 
 export function PropertyDetailsPage() {
   const { id } = useParams();
@@ -31,7 +30,7 @@ export function PropertyDetailsPage() {
         const data = await propertyService.getPropertyById(id);
         if (isCurrent) {
           setProperty(data);
-          setActiveImage(data.image || getPropertyImage(data.id));
+          setActiveImage(data.image || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80');
         }
 
         // Check inspection availability
@@ -39,7 +38,7 @@ export function PropertyDetailsPage() {
           const avail = await propertyService.checkAvailability(id);
           if (isCurrent) setAvailability(avail);
         } catch {
-          if (isCurrent) setAvailability({ available: true, message: 'Inspection slots available' });
+          if (isCurrent) setAvailability(null);
         }
       } catch (err) {
         if (isCurrent) {
@@ -94,23 +93,9 @@ export function PropertyDetailsPage() {
 
   const galleryImages = property.gallery && property.gallery.length > 0
     ? property.gallery
-    : [
-        activeImage,
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80',
-        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=80',
-        'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1600&q=80',
-      ];
+    : [activeImage];
 
-  const defaultAmenities = property.amenities || [
-    'Private Heated Pool',
-    'Architectural Double-Height Ceilings',
-    'Automated Lutron Lighting System',
-    'Sub-Zero / Wolf Gourmet Kitchen',
-    'Dual Climate Zones',
-    'High-Security Camera Mesh',
-    'Expansive Entertainment Patio',
-    'Private Gated Driveway'
-  ];
+  const defaultAmenities = property.amenities || [];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -242,7 +227,7 @@ export function PropertyDetailsPage() {
                 <Maximize2 className="w-5 h-5 text-emerald-800" />
               </div>
               <div className="text-xl font-bold font-serif text-slate-900 tabular-nums">
-                {property.sqft ? property.sqft.toLocaleString() : '5,400'}
+                {property.sqft ? property.sqft.toLocaleString() : '—'}
               </div>
               <div className="text-xs text-stone-500 uppercase font-medium">Est. Sq. Ft.</div>
             </div>

@@ -14,29 +14,11 @@ export const authService = {
     }
     username = (username || '').trim();
 
-    try {
-      const response = await apiClient.post('/api/auth/login', {
-        username,
-        password,
-      });
-      return response.data;
-    } catch (err) {
-      // If network unreachable (offline demo preview)
-      if (!err.response && (err.code === 'ERR_NETWORK' || err.code === 'ECONNABORTED')) {
-        console.warn('Backend offline - falling back to demo session for preview.');
-        return {
-          token: 'demo-jwt-token-primehaven-2026',
-          tokenType: 'Bearer',
-          username: username || 'sarah_agent',
-          email: `${username || 'agent'}@primehaven.luxury`,
-          role: username.toLowerCase().includes('agent') ? 'ROLE_AGENT' : 'ROLE_BUYER',
-          expiresInMs: 86400000,
-          isDemo: true,
-        };
-      }
-      const message = err.response?.data?.message || err.response?.data?.error || 'Invalid credentials. Please verify your username and password.';
-      throw new Error(message);
-    }
+    const response = await apiClient.post('/api/auth/login', {
+      username,
+      password,
+    });
+    return response.data;
   },
 
   /**
@@ -44,31 +26,14 @@ export const authService = {
    * Endpoint: POST /api/auth/register
    */
   async register(userData) {
-    try {
-      const payload = {
-        username: userData.username.trim(),
-        email: userData.email.trim(),
-        password: userData.password,
-        role: userData.role || 'ROLE_BUYER',
-      };
-      const response = await apiClient.post('/api/auth/register', payload);
-      return response.data;
-    } catch (err) {
-      if (!err.response && (err.code === 'ERR_NETWORK' || err.code === 'ECONNABORTED')) {
-        console.warn('Backend offline - creating demo session for preview.');
-        return {
-          token: 'demo-jwt-token-primehaven-2026',
-          tokenType: 'Bearer',
-          username: userData.username.trim(),
-          email: userData.email.trim(),
-          role: userData.role || 'ROLE_BUYER',
-          expiresInMs: 86400000,
-          isDemo: true,
-        };
-      }
-      const message = err.response?.data?.message || err.response?.data?.error || 'Registration failed. Please verify the input values.';
-      throw new Error(message);
-    }
+    const payload = {
+      username: userData.username.trim(),
+      email: userData.email.trim(),
+      password: userData.password,
+      role: userData.role || 'ROLE_BUYER',
+    };
+    const response = await apiClient.post('/api/auth/register', payload);
+    return response.data;
   },
 
   /**
@@ -82,9 +47,6 @@ export const authService = {
       });
       return response.data;
     } catch {
-      if (token && token.startsWith('demo-')) {
-        return { valid: true, username: 'demo_user', role: 'ROLE_BUYER' };
-      }
       return { valid: false };
     }
   },

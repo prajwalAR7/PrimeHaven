@@ -123,7 +123,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-stone-500 mt-1">
-              {user?.email || 'user@primehaven.luxury'} • Enterprise Workspace
+              {user?.email || 'Authenticated User'} • Enterprise Workspace
             </p>
           </div>
         </div>

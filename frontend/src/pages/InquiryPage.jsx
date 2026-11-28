@@ -23,7 +23,7 @@ export function InquiryPage() {
 
   const [properties, setProperties] = useState([]);
   const [propertyId, setPropertyId] = useState(initialPropertyId);
-  const [buyerUsername, setBuyerUsername] = useState(user?.username || 'john_doe');
+  const [buyerUsername, setBuyerUsername] = useState(user?.username || '');
   const [inquiryType, setInquiryType] = useState('PRICE_INQUIRY');
   const [message, setMessage] = useState('');
 

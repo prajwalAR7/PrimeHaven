@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Building2, X } from 'lucide-react';
+import useAuth from '../hooks/useAuth';
 import ToastBanner from './ToastBanner';
 
 export function PropertyFormModal({ isOpen, onClose, propertyToEdit, onSave }) {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -87,7 +89,7 @@ export function PropertyFormModal({ isOpen, onClose, propertyToEdit, onSave }) {
         status: formData.status,
         bedrooms: parseInt(formData.bedrooms, 10) || 0,
         bathrooms: parseInt(formData.bathrooms, 10) || 0,
-        agentUsername: formData.agentUsername.trim() || 'sarah_agent',
+        agentUsername: formData.agentUsername.trim() || user?.username || '',
       };
 
       await onSave(payload, propertyToEdit?.id);

@@ -48,9 +48,9 @@ public class AuthService {
             }
         }
 
-        // Validate supported roles: ROLE_BUYER, ROLE_AGENT, ROLE_ADMIN
-        if (!role.equals("ROLE_BUYER") && !role.equals("ROLE_AGENT") && !role.equals("ROLE_ADMIN")) {
-            role = "ROLE_BUYER";
+        // Allowlist public self-registration roles: ROLE_BUYER or ROLE_AGENT
+        if (!role.equals("ROLE_BUYER") && !role.equals("ROLE_AGENT")) {
+            throw new BadRequestException("Unsupported role for registration. Allowed roles: ROLE_BUYER, ROLE_AGENT.");
         }
 
         User user = new User();

@@ -26,15 +26,27 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: handle 401 Unauthorized cleanly
+// Response interceptor: handle 401/403 and normalize errors
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Broadcast unauthorized event for AuthContext to handle
-      window.dispatchEvent(new CustomEvent('primehaven:auth_error', {
-        detail: { status: 401, message: error.response?.data?.message || 'Session expired' }
-      }));
+    if (error.response) {
+      const { status, data, config } = error.response;
+      const url = config?.url || '';
+      const isAuthEndpoint = url.includes('/api/auth/login') || url.includes('/api/auth/register');
+
+      // Only fire session-expired logout for 401 on NON-auth endpoints
+      if (status === 401 && !isAuthEndpoint) {
+        window.dispatchEvent(new CustomEvent('primehaven:auth_error', {
+          detail: { status: 401, message: data?.message || 'Session expired' }
+        }));
+      }
+
+      // Normalize backend error message
+      const message = data?.message || data?.error || data?.errors?.join(', ') || error.message;
+      error.message = message;
+    } else if (error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED') {
+      error.message = 'Unable to reach the server. Please check if backend services are running.';
     }
     return Promise.reject(error);
   }

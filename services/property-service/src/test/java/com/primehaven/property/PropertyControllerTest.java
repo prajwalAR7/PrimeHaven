@@ -50,6 +50,7 @@ class PropertyControllerTest {
 
         // 1. Create property
         mockMvc.perform(post("/api/properties")
+                        .header("X-User-Role", "ROLE_AGENT")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())

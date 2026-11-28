@@ -91,10 +91,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             String username = claims.getSubject();
             String role = claims.get("role", String.class);
 
-            // 5. RBAC check: Restrict property creation, update, and deletion to ROLE_AGENT or ROLE_ADMIN
-            if (isPropertyMutation(path, method)) {
+            // 5. RBAC checks: Restrict property mutations and visit/inquiry status updates to ROLE_AGENT or ROLE_ADMIN
+            if (isPropertyMutation(path, method) || isAgentStatusMutation(path, method)) {
                 if (role == null || (!role.equals("ROLE_AGENT") && !role.equals("ROLE_ADMIN"))) {
-                    return onError(safeExchange, "Access Denied: Only users with ROLE_AGENT can create, update, or delete property listings.", HttpStatus.FORBIDDEN);
+                    return onError(safeExchange, "Access Denied: Only users with ROLE_AGENT can perform this operation.", HttpStatus.FORBIDDEN);
                 }
             }
 
@@ -121,6 +121,13 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                HttpMethod.PATCH.equals(method);
     }
 
+    private boolean isAgentStatusMutation(String path, HttpMethod method) {
+        if (!HttpMethod.PATCH.equals(method)) {
+            return false;
+        }
+        return (path.startsWith("/api/visits/") || path.startsWith("/api/inquiries/")) && path.endsWith("/status");
+    }
+
     private boolean isPublic(String path, HttpMethod method) {
         if (HttpMethod.OPTIONS.equals(method)) {
             return true;
@@ -133,8 +140,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                 return true;
             }
         }
-        // Public browsing: GET /api/properties (excluding internal availability check)
-        return HttpMethod.GET.equals(method) && path.startsWith("/api/properties") && !path.contains("/availability");
+        // Public browsing: GET /api/properties/** (aligned with SecurityConfig)
+        return HttpMethod.GET.equals(method) && path.startsWith("/api/properties");
     }
 
     private Mono<Void> onError(ServerWebExchange exchange, String message, HttpStatus status) {

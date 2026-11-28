@@ -1,7 +1,6 @@
 import { Bath, Bed, Calendar, ChevronRight, MapPin, Maximize2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import StatusBadge from './StatusBadge';
-import { getPropertyImage } from '../services/demoData';
 
 export function PropertyCard({ property }) {
   if (!property) return null;
@@ -12,7 +11,7 @@ export function PropertyCard({ property }) {
     maximumFractionDigits: 0,
   }).format(property.price || 0);
 
-  const displayImage = property.image || getPropertyImage(property.id);
+  const displayImage = property.image || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80';
 
   return (
     <article className="group bg-white rounded-2xl border border-stone-200/90 overflow-hidden shadow-xs hover:shadow-xl hover:border-stone-300 transition-all duration-300 flex flex-col">

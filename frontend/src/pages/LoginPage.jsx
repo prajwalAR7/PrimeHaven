@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Lock, LogIn, User, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn, User } from 'lucide-react';
 import useAuth from '../hooks/useAuth';
 import ToastBanner from '../components/ToastBanner';
 
@@ -41,12 +41,6 @@ export function LoginPage() {
     }
   };
 
-  const handleFillDemo = (demoUser) => {
-    setUsername(demoUser);
-    setPassword('password123');
-    setErrorMessage('');
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -62,30 +56,6 @@ export function LoginPage() {
       {errorMessage && (
         <ToastBanner type="error" message={errorMessage} onClose={() => setErrorMessage('')} />
       )}
-
-      {/* Quick Testing Credentials Banner */}
-      <div className="p-3.5 bg-stone-100/90 rounded-xl border border-stone-200/80 text-xs text-stone-600 space-y-1.5">
-        <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-          <span>Quick Demo Testing Profiles:</span>
-        </div>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => handleFillDemo('sarah_agent')}
-            className="px-2 py-1 rounded bg-white hover:bg-stone-200 border border-stone-300 font-mono text-emerald-950 transition-colors cursor-pointer"
-          >
-            sarah_agent (Agent)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleFillDemo('john_doe')}
-            className="px-2 py-1 rounded bg-white hover:bg-stone-200 border border-stone-300 font-mono text-slate-800 transition-colors cursor-pointer"
-          >
-            john_doe (Buyer)
-          </button>
-        </div>
-      </div>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
